@@ -27,7 +27,7 @@ pub struct AotEngine {
 impl AotEngine {
     /// Ahead-of-time compiles all eligible functions in `module` to host machine code.
     pub fn compile(module: &CompiledModule) -> Result<Self, String> {
-        let isa = build_host_isa()?;
+        let isa = build_host_isa(cfg!(target_arch = "x86_64"))?;
         let mut builder = JITBuilder::with_isa(isa, cranelift_module::default_libcall_names());
         for (name, ptr) in runtime_symbols() {
             builder.symbol(name, ptr);
@@ -82,7 +82,7 @@ impl AotEngine {
 /// Emits a native platform object file (`.o` / `.obj`) containing Cranelift-compiled
 /// machine code for all eligible functions in `module`.
 pub fn emit_object_bytes(module: &CompiledModule, name: &str) -> Result<Vec<u8>, String> {
-    let isa = build_host_isa()?;
+    let isa = build_host_isa(true)?;
     let obj_builder = ObjectBuilder::new(isa, name, cranelift_module::default_libcall_names())
         .map_err(|e| e.to_string())?;
     let mut obj_module = ObjectModule::new(obj_builder);

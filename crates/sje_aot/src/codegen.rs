@@ -41,13 +41,20 @@ pub fn is_native_eligible(module: &CompiledModule, proto: &FunctionProto) -> boo
 }
 
 /// Builds a host-optimized Cranelift ISA with speed optimizations enabled.
-pub fn build_host_isa() -> Result<std::sync::Arc<dyn cranelift_codegen::isa::TargetIsa>, String> {
+///
+/// `cranelift-jit` only permits `is_pic = true` on `x86_64` (to use
+/// GOT-relative loads beyond ±2 GiB) and requires `is_pic = false` on other
+/// architectures such as `aarch64`. Relocatable object emission (`ObjectModule`)
+/// uses `is_pic = true`.
+pub fn build_host_isa(
+    is_pic: bool,
+) -> Result<std::sync::Arc<dyn cranelift_codegen::isa::TargetIsa>, String> {
     let mut flag_builder = settings::builder();
     flag_builder
         .set("opt_level", "speed")
         .map_err(|e| e.to_string())?;
     flag_builder
-        .set("is_pic", "true")
+        .set("is_pic", if is_pic { "true" } else { "false" })
         .map_err(|e| e.to_string())?;
     let isa_builder = cranelift_native::builder().map_err(|e| e.to_string())?;
     isa_builder
